@@ -1,5 +1,0 @@
-# Cloudflare Pages routing — keeps exact Django URLs.
-# Static directory index files (/roadmaps/, /contribute/, /contribute/thanks/, /admin/)
-# are served directly before these rewrite rules run.
-/roadmaps/*   /roadmap.html   200
-/preview/*    /roadmap.html   200
