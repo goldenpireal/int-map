@@ -465,3 +465,59 @@ textarea { resize: vertical; width: 100%; }
   background: var(--crimson);
   border-color: var(--parchment);
 }
+
+/* --- Section tabs & music manager ---------------------------------------- */
+.admin-tabs {
+  display: flex;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--line-strong);
+  margin-bottom: 1.5rem;
+}
+
+.admin-tab {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-bottom: none;
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.65rem 1.15rem;
+  cursor: pointer;
+}
+.admin-tab:hover { color: var(--parchment); }
+.admin-tab.is-active {
+  background: var(--blood);
+  color: var(--parchment);
+  border-color: var(--line-strong);
+  margin-bottom: -1px;
+  border-bottom: 1px solid var(--blood);
+}
+
+.inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+input[type="file"] {
+  background: var(--night);
+  color: var(--parchment);
+  border: 1px solid var(--line-strong);
+  font-family: var(--font-body);
+  font-size: 0.98rem;
+  padding: 0.35rem 0.5rem;
+  max-width: 100%;
+}
+
+.music-order-input {
+  width: 78px;
+}
+
+.music-player {
+  height: 34px;
+  max-width: 240px;
+  vertical-align: middle;
+}

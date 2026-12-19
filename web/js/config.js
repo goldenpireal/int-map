@@ -14,10 +14,7 @@ window.ROADKEEP_CONFIG = {
   SUPABASE_URL: "https://wnarwhpgleypiemcdzoh.supabase.co",
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InduYXJ3aHBnbGV5cGllbWNkem9oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2NzU2NDcsImV4cCI6MjExMzI1MTY0N30.WUEnsKm2GRSNIKPoDPnBuivAuUgoi0_wiPVZm4wtmVY",
 
-  // Admin-managed background music tracks (served straight from Cloudflare Pages /music/).
-  // Add 2–3 .mp3 files (each under 25 MB) into web/music/ and list them in play order here.
-  // Set to [] to hide the Music button completely.
-  MUSIC_TRACKS: [
-    { title: "calm", src: "/music/calm.mp3" },
-  ],
+  // Background music is managed in /admin/ under "Background music tracks".
+  // Files are stored in the Supabase Storage "music" bucket.
+  MUSIC_TRACKS: [],
 };

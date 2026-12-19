@@ -327,6 +327,160 @@
     });
   }
 
+  /* ---------- Background music tracks (Supabase Storage + DB) ---------------- */
+
+  var MAX_AUDIO_BYTES = 20 * 1024 * 1024; // 20 MB
+
+  function musicPublicUrl(storagePath) {
+    return baseUrl() + "/storage/v1/object/public/music/" + encodeURIComponent(String(storagePath || ""));
+  }
+
+  function randomHex32() {
+    var bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+  }
+
+  function validateMp3File(file) {
+    if (!file) return Promise.reject(new Error("Choose an .mp3 file."));
+    if (!String(file.name || "").toLowerCase().endsWith(".mp3")) {
+      return Promise.reject(new Error("Only .mp3 files are allowed."));
+    }
+    if (file.size > MAX_AUDIO_BYTES) {
+      return Promise.reject(new Error("MP3 files must be 20 MB or smaller."));
+    }
+    return file.slice(0, 3).arrayBuffer().then(function (buf) {
+      var head = new Uint8Array(buf);
+      var isId3 = head.length >= 3 && head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33;
+      var isFrame = head.length >= 2 && head[0] === 0xFF && (head[1] & 0xE0) === 0xE0;
+      if (!isId3 && !isFrame) {
+        throw new Error("This does not look like a real MP3 file.");
+      }
+    });
+  }
+
+  function getActiveMusicTracks() {
+    return rpc("get_active_music_tracks", {})
+      .then(function (rows) {
+        return (rows || []).map(function (t) {
+          return {
+            id: t.id,
+            title: t.title,
+            src: musicPublicUrl(t.storage_path),
+            order: t.order,
+          };
+        });
+      })
+      .catch(function () { return []; });
+  }
+
+  function adminListMusicTracks() {
+    return requireAdminToken().then(function (token) {
+      return fetch(baseUrl() + "/rest/v1/music_tracks?select=id,title,storage_path,is_active,order,created_at&order=order.asc,id.asc", {
+        headers: headers(token),
+      }).then(function (res) {
+        return parseJsonSafe(res).then(function (data) {
+          if (!res.ok) throw new Error((data && data.message) || "Failed to load music tracks.");
+          return (data || []).map(function (t) {
+            t.src = musicPublicUrl(t.storage_path);
+            return t;
+          });
+        });
+      });
+    });
+  }
+
+  function deleteStorageObject(token, storagePath) {
+    return fetch(baseUrl() + "/storage/v1/object/music/" + encodeURIComponent(storagePath), {
+      method: "DELETE",
+      headers: { apikey: anonKey(), Authorization: "Bearer " + token },
+    }).catch(function () {});
+  }
+
+  function adminUploadMusicTrack(opts) {
+    var title = String(opts.title || "").trim();
+    var file = opts.file;
+    var isActive = opts.is_active !== false;
+    var order = Math.max(0, parseInt(opts.order, 10) || 0);
+
+    if (!title) return Promise.reject(new Error("Track title is required."));
+    if (title.length > 150) return Promise.reject(new Error("Track title must be at most 150 characters."));
+
+    return validateMp3File(file).then(function () {
+      return requireAdminToken().then(function (token) {
+        var storagePath = randomHex32() + ".mp3";
+        return fetch(baseUrl() + "/storage/v1/object/music/" + encodeURIComponent(storagePath), {
+          method: "POST",
+          headers: {
+            apikey: anonKey(),
+            Authorization: "Bearer " + token,
+            "Content-Type": "audio/mpeg",
+            "x-upsert": "false",
+          },
+          body: file,
+        }).then(function (upRes) {
+          if (!upRes.ok) {
+            return parseJsonSafe(upRes).then(function (data) {
+              throw new Error((data && (data.message || data.error)) || "Audio upload failed. Make sure music_migration.sql was run.");
+            });
+          }
+          return fetch(baseUrl() + "/rest/v1/music_tracks", {
+            method: "POST",
+            headers: headers(token, { Prefer: "return=representation" }),
+            body: JSON.stringify({
+              title: title,
+              storage_path: storagePath,
+              is_active: isActive,
+              order: order,
+            }),
+          }).then(function (dbRes) {
+            return parseJsonSafe(dbRes).then(function (rows) {
+              if (!dbRes.ok) {
+                return deleteStorageObject(token, storagePath).then(function () {
+                  throw new Error((rows && rows.message) || "Could not save track record.");
+                });
+              }
+              var saved = Array.isArray(rows) ? rows[0] : rows;
+              if (saved) saved.src = musicPublicUrl(saved.storage_path);
+              return saved;
+            });
+          });
+        });
+      });
+    });
+  }
+
+  function adminUpdateMusicTrack(id, patch) {
+    return requireAdminToken().then(function (token) {
+      return fetch(baseUrl() + "/rest/v1/music_tracks?id=eq." + encodeURIComponent(Number(id)), {
+        method: "PATCH",
+        headers: headers(token, { Prefer: "return=representation" }),
+        body: JSON.stringify(patch),
+      }).then(function (res) {
+        return parseJsonSafe(res).then(function (data) {
+          if (!res.ok) throw new Error((data && data.message) || "Update failed.");
+          return Array.isArray(data) ? data[0] : data;
+        });
+      });
+    });
+  }
+
+  function adminDeleteMusicTrack(id, storagePath) {
+    return requireAdminToken().then(function (token) {
+      return fetch(baseUrl() + "/rest/v1/music_tracks?id=eq." + encodeURIComponent(Number(id)), {
+        method: "DELETE",
+        headers: headers(token),
+      }).then(function (res) {
+        if (!res.ok) {
+          return parseJsonSafe(res).then(function (data) {
+            throw new Error((data && data.message) || "Delete failed.");
+          });
+        }
+        if (storagePath) return deleteStorageObject(token, storagePath);
+      });
+    });
+  }
+
   /* ---------- Text helpers (matching Django template filters) ---------------- */
 
   function truncateWords(text, limit) {
@@ -393,6 +547,12 @@
     adminBulkSetStatus: adminBulkSetStatus,
     adminSaveRoadmap: adminSaveRoadmap,
     adminDeleteRoadmap: adminDeleteRoadmap,
+    getActiveMusicTracks: getActiveMusicTracks,
+    adminListMusicTracks: adminListMusicTracks,
+    adminUploadMusicTrack: adminUploadMusicTrack,
+    adminUpdateMusicTrack: adminUpdateMusicTrack,
+    adminDeleteMusicTrack: adminDeleteMusicTrack,
+    musicPublicUrl: musicPublicUrl,
     truncateWords: truncateWords,
     truncateChars: truncateChars,
     pluralize: pluralize,

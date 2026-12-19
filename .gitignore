@@ -1,6 +1,7 @@
-# Supabase CLI temp files
+# Supabase CLI & Wrangler temp files
 supabase/.temp/
 .branches/
+.wrangler/
 
 # Secrets & local env
 .env

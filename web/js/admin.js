@@ -30,6 +30,11 @@
   var msgBox = document.getElementById("admin-message");
 
   var listView = document.getElementById("list-view");
+  var musicView = document.getElementById("music-view");
+  var musicAddForm = document.getElementById("music-add-form");
+  var musicUploadBtn = document.getElementById("m-upload-btn");
+  var musicTbody = document.getElementById("music-tbody");
+  var musicEmpty = document.getElementById("music-empty");
   var tbody = document.getElementById("roadmap-tbody");
   var emptyBox = document.getElementById("admin-empty");
   var countEl = document.getElementById("admin-count");
@@ -479,7 +484,8 @@
   document.getElementById("btn-back-list").addEventListener("click", closeDetail);
   bcHome.addEventListener("click", function (e) {
     e.preventDefault();
-    if (!detailView.hidden) closeDetail();
+    if (activeTab === "music") switchTab("music");
+    else if (!detailView.hidden) closeDetail();
   });
 
   editForm.addEventListener("submit", function (e) {
@@ -549,6 +555,178 @@
       })
       .catch(function (err) {
         showMsg(err.message || "Delete failed.", "error");
+      });
+  });
+
+  /* ---------- Tab switching & Background Music ----------------------------- */
+
+  var activeTab = "roadmaps";
+
+  function switchTab(tab) {
+    activeTab = tab;
+    clearMsg();
+    document.querySelectorAll(".admin-tab").forEach(function (b) {
+      b.classList.toggle("is-active", b.dataset.tab === tab);
+    });
+    if (tab === "music") {
+      listView.hidden = true;
+      detailView.hidden = true;
+      musicView.hidden = false;
+      bcHome.textContent = "Background music tracks";
+      bcSep.hidden = true;
+      bcCurrent.hidden = true;
+      loadMusicTracks();
+    } else {
+      musicView.hidden = true;
+      detailView.hidden = true;
+      listView.hidden = false;
+      bcHome.textContent = "Roadmaps";
+      bcSep.hidden = true;
+      bcCurrent.hidden = true;
+      loadList();
+    }
+  }
+
+  document.querySelectorAll(".admin-tab").forEach(function (btn) {
+    btn.addEventListener("click", function () { switchTab(btn.dataset.tab); });
+  });
+
+  function renderMusicTracks(tracks) {
+    musicTbody.replaceChildren();
+    if (!tracks.length) {
+      musicEmpty.hidden = false;
+      return;
+    }
+    musicEmpty.hidden = true;
+
+    tracks.forEach(function (t) {
+      var tr = document.createElement("tr");
+
+      var tdTitle = document.createElement("td");
+      tdTitle.textContent = t.title;
+      tr.appendChild(tdTitle);
+
+      var tdActive = document.createElement("td");
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = Boolean(t.is_active);
+      cb.setAttribute("aria-label", "Play " + t.title + " on the public site");
+      cb.addEventListener("change", function () {
+        var nextVal = cb.checked;
+        cb.disabled = true;
+        api.adminUpdateMusicTrack(t.id, { is_active: nextVal })
+          .then(function () {
+            cb.disabled = false;
+            showMsg("“" + t.title + "” is now " + (nextVal ? "active." : "hidden."));
+          })
+          .catch(function (err) {
+            cb.disabled = false;
+            cb.checked = !nextVal;
+            showMsg(err.message || "Could not update track.", "error");
+          });
+      });
+      tdActive.appendChild(cb);
+      tr.appendChild(tdActive);
+
+      var tdOrder = document.createElement("td");
+      var ord = document.createElement("input");
+      ord.type = "number";
+      ord.min = "0";
+      ord.step = "1";
+      ord.className = "music-order-input";
+      ord.value = String(t.order || 0);
+      ord.setAttribute("aria-label", "Order for " + t.title);
+      ord.addEventListener("change", function () {
+        var nextOrder = Math.max(0, parseInt(ord.value, 10) || 0);
+        ord.value = String(nextOrder);
+        ord.disabled = true;
+        api.adminUpdateMusicTrack(t.id, { order: nextOrder })
+          .then(function () {
+            ord.disabled = false;
+            showMsg("Updated play order for “" + t.title + "”.");
+            return loadMusicTracks();
+          })
+          .catch(function (err) {
+            ord.disabled = false;
+            showMsg(err.message || "Could not update order.", "error");
+          });
+      });
+      tdOrder.appendChild(ord);
+      tr.appendChild(tdOrder);
+
+      var tdPlayer = document.createElement("td");
+      var audio = document.createElement("audio");
+      audio.controls = true;
+      audio.preload = "none";
+      audio.className = "music-player";
+      audio.src = t.src;
+      tdPlayer.appendChild(audio);
+      tr.appendChild(tdPlayer);
+
+      var tdAct = document.createElement("td");
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "button button--danger button--small";
+      del.textContent = "Delete";
+      del.addEventListener("click", function () {
+        if (!confirm("Delete “" + t.title + "” permanently from storage?")) return;
+        del.disabled = true;
+        api.adminDeleteMusicTrack(t.id, t.storage_path)
+          .then(function () {
+            showMsg("Deleted “" + t.title + "”.", "warning");
+            return loadMusicTracks();
+          })
+          .catch(function (err) {
+            del.disabled = false;
+            showMsg(err.message || "Delete failed.", "error");
+          });
+      });
+      tdAct.appendChild(del);
+      tr.appendChild(tdAct);
+
+      musicTbody.appendChild(tr);
+    });
+  }
+
+  function loadMusicTracks() {
+    return api.adminListMusicTracks()
+      .then(renderMusicTracks)
+      .catch(function (err) {
+        showMsg(err.message || "Could not load music tracks. Run supabase/music_migration.sql first.", "error");
+      });
+  }
+
+  musicAddForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    clearMsg();
+    var title = musicAddForm.elements.title.value.trim();
+    var fileInput = musicAddForm.elements.file;
+    var file = fileInput.files && fileInput.files[0];
+    var order = musicAddForm.elements.order.value;
+    var isActive = musicAddForm.elements.is_active.checked;
+
+    musicUploadBtn.disabled = true;
+    musicUploadBtn.textContent = "Uploading…";
+
+    api.adminUploadMusicTrack({
+      title: title,
+      file: file,
+      order: order,
+      is_active: isActive,
+    })
+      .then(function () {
+        musicUploadBtn.disabled = false;
+        musicUploadBtn.textContent = "Upload track";
+        musicAddForm.reset();
+        musicAddForm.elements.is_active.checked = true;
+        musicAddForm.elements.order.value = "0";
+        showMsg("Uploaded “" + title + "”.");
+        return loadMusicTracks();
+      })
+      .catch(function (err) {
+        musicUploadBtn.disabled = false;
+        musicUploadBtn.textContent = "Upload track";
+        showMsg(err.message || "Upload failed.", "error");
       });
   });
 

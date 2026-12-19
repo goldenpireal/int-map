@@ -53,7 +53,69 @@
 
   <!-- Main Admin Chamber -->
   <main class="admin-main" id="admin-view" hidden>
+    <nav class="admin-tabs" aria-label="Admin sections">
+      <button type="button" class="admin-tab is-active" data-tab="roadmaps">Roadmaps</button>
+      <button type="button" class="admin-tab" data-tab="music">Background music tracks</button>
+    </nav>
+
     <div id="admin-message" class="msg" role="status" hidden></div>
+
+    <!-- Music View -->
+    <section id="music-view" hidden>
+      <h1 class="admin-title">Background music tracks</h1>
+      <p class="muted" style="margin: -0.6rem 0 1.25rem;">Only upload music you have the right to use. Active tracks play in order (lowest first) on every page. If no track is active, the Music button is hidden.</p>
+
+      <form id="music-add-form" class="module">
+        <h2>Add a track</h2>
+        <div class="form-row">
+          <label for="m-title">Title</label>
+          <input type="text" id="m-title" name="title" maxlength="150" placeholder="e.g. Castle ambience" required>
+        </div>
+        <div class="form-row">
+          <label for="m-file">MP3 file</label>
+          <div>
+            <input type="file" id="m-file" name="file" accept="audio/mpeg,.mp3" required>
+            <p class="help">An .mp3 file, up to 20 MB.</p>
+          </div>
+        </div>
+        <div class="form-row">
+          <label for="m-order">Order</label>
+          <div>
+            <input type="number" id="m-order" name="order" value="0" min="0" step="1" style="max-width: 140px;">
+            <p class="help">Tracks play in this order, lowest first.</p>
+          </div>
+        </div>
+        <div class="form-row">
+          <label for="m-active">Is active</label>
+          <div>
+            <label class="inline-check"><input type="checkbox" id="m-active" name="is_active" checked> Play this track on the public site</label>
+          </div>
+        </div>
+        <div class="form-row">
+          <span></span>
+          <div>
+            <button type="submit" class="button" id="m-upload-btn">Upload track</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="module">
+        <h2>Uploaded tracks</h2>
+        <table class="result-table">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Is active</th>
+              <th>Order</th>
+              <th>Listen</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="music-tbody"></tbody>
+        </table>
+        <div class="admin-empty" id="music-empty" hidden>No music tracks uploaded yet. The Music button is hidden on the public site.</div>
+      </div>
+    </section>
 
     <!-- List View -->
     <section id="list-view">

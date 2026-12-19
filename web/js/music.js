@@ -1,7 +1,8 @@
 /*
  * music.js — quiet background music with an on/off toggle and soft navigation.
  *
- * Reads tracks from window.ROADKEEP_CONFIG.MUSIC_TRACKS (in /js/config.js).
+ * Loads active tracks from Supabase (managed in /admin/ under Background music tracks).
+ * If no track is active, the Music button stays hidden.
  * Once someone turns music on, the choice (and the place in the track) is remembered,
  * and internal page clicks swap <main> in place so music never stops between pages.
  */
@@ -9,10 +10,10 @@
   "use strict";
 
   var button = document.getElementById("music-toggle");
-  var cfg = window.ROADKEEP_CONFIG || {};
-  var tracks = Array.isArray(cfg.MUSIC_TRACKS) ? cfg.MUSIC_TRACKS.filter(function (t) { return t && t.src; }) : [];
+  var api = window.RoadkeepAPI;
 
-  if (button && tracks.length) {
+  function initPlayer(tracks) {
+    if (!button || !tracks.length) return;
     button.hidden = false;
 
     var KEY = "roadkeep.music";
@@ -97,6 +98,10 @@
 
     paint();
     if (saved.on) setOn(true);
+  }
+
+  if (button && api && typeof api.getActiveMusicTracks === "function") {
+    api.getActiveMusicTracks().then(initPlayer).catch(function () {});
   }
 
   /* ---------- Soft navigation so music never stops between pages ---------- */
