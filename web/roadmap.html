@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Roadmap — int map</title>
+  <link rel="icon" type="image/png" href="/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body class="viewer">
+  <header class="site-header">
+    <a class="brand" href="/">
+      <img class="brand-mark" src="/img/logo.png" alt="" aria-hidden="true">
+      <span data-site-name>int map</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/roadmaps/">Roadmaps</a>
+      <a href="/contribute/">Contribute</a>
+      <a href="/admin/" id="nav-admin" hidden>Admin</a>
+      <button type="button" id="music-toggle" class="music-toggle" aria-pressed="false" title="Turn background music on" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9z"/><path class="wave" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/><path class="slash" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 9l5 6M21 9l-5 6"/></svg>
+        <span class="music-label">Music off</span>
+      </button>
+    </nav>
+  </header>
+
+  <main>
+    <div class="preview-banner" id="preview-banner" hidden></div>
+
+    <div id="map-error" class="section" hidden>
+      <div class="container narrow center">
+        <div class="empty">
+          <p id="map-error-msg">This roadmap could not be found.</p>
+          <p><a class="btn" href="/roadmaps/">Browse roadmaps</a></p>
+        </div>
+      </div>
+    </div>
+
+    <div id="map-app">
+      <div id="viewport" class="viewport" tabindex="0" aria-label="Roadmap map. Drag to move, scroll to zoom.">
+        <div id="stage" class="stage">
+          <svg id="wires" class="wires" aria-hidden="true"></svg>
+        </div>
+      </div>
+
+      <div class="map-title ui" id="map-title" hidden>
+        <h1 id="map-heading"></h1>
+        <p id="map-desc"></p>
+      </div>
+
+      <div class="toolbar ui" role="toolbar" aria-label="Map controls">
+        <button type="button" id="btn-start" title="Back to the gate">Start</button>
+        <button type="button" id="btn-out" title="Zoom out (−)" aria-label="Zoom out">−</button>
+        <button type="button" id="btn-in" title="Zoom in (+)" aria-label="Zoom in">+</button>
+        <button type="button" id="btn-fit" title="See the whole map (0)">Whole map</button>
+        <span class="toolbar-hint">Drag to move · Scroll to zoom</span>
+      </div>
+
+      <div class="minimap ui" aria-hidden="true"><svg id="minimap"></svg></div>
+
+      <aside id="panel" class="panel ui" hidden aria-live="polite"></aside>
+    </div>
+  </main>
+
+  <script src="/js/config.js" data-shared></script>
+  <script src="/js/api.js" data-shared></script>
+  <script src="/js/music.js" data-shared></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/map.js"></script>
+</body>
+</html>

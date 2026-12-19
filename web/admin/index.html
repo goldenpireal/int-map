@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>int map — review chamber</title>
+  <link rel="icon" type="image/png" href="/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <header class="admin-header">
+    <a class="admin-brand" href="/admin/">
+      <img class="brand-mark" src="/img/logo.png" alt="" aria-hidden="true">
+      <span id="admin-site-header">int map — review chamber</span>
+    </a>
+    <div class="admin-user-tools">
+      <a href="/">View site</a>
+      <span id="admin-user-email" hidden></span>
+      <button type="button" class="admin-link-btn" id="btn-logout" hidden>Log out</button>
+    </div>
+  </header>
+
+  <div class="admin-breadcrumbs" id="admin-breadcrumbs" hidden>
+    <a href="/admin/" id="bc-home">Roadmaps</a>
+    <span id="bc-sep" hidden> / </span>
+    <span id="bc-current" hidden></span>
+  </div>
+
+  <!-- Login Screen -->
+  <main class="login-wrap" id="login-view" hidden>
+    <div class="login-box">
+      <div class="login-box-head">Steward sign in</div>
+      <form id="login-form" class="login-box-body">
+        <div class="msg msg--error" id="login-error" role="alert" hidden></div>
+        <label class="field">
+          <span>Email</span>
+          <input type="email" name="email" autocomplete="username" required>
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input type="password" name="password" autocomplete="current-password" required>
+        </label>
+        <div class="login-actions">
+          <button type="submit" class="button" id="login-btn">Log in</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- Main Admin Chamber -->
+  <main class="admin-main" id="admin-view" hidden>
+    <div id="admin-message" class="msg" role="status" hidden></div>
+
+    <!-- List View -->
+    <section id="list-view">
+      <h1 class="admin-title">Roadmaps awaiting your judgement</h1>
+
+      <div class="admin-layout">
+        <div class="admin-content">
+          <form class="admin-toolbar" id="admin-search-form" autocomplete="off">
+            <input type="search" id="admin-search" placeholder="Search title, description, submitter…" aria-label="Search roadmaps">
+            <button type="submit" class="button">Search</button>
+            <button type="button" class="button button--ghost" id="btn-clear-search" hidden>Clear</button>
+          </form>
+
+          <div class="admin-actions">
+            <label for="bulk-action">Action:</label>
+            <select id="bulk-action">
+              <option value="">---------</option>
+              <option value="approve">Approve selected roadmaps (make public)</option>
+              <option value="reject">Reject selected roadmaps</option>
+            </select>
+            <button type="button" class="button" id="btn-run-bulk">Go</button>
+            <span class="muted" id="selection-count">0 selected</span>
+          </div>
+
+          <div class="module">
+            <table class="result-table">
+              <thead>
+                <tr>
+                  <th class="col-check"><input type="checkbox" id="check-all" aria-label="Select all"></th>
+                  <th>Title</th>
+                  <th>Status</th>
+                  <th>Submitter</th>
+                  <th>Checkpoints</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody id="roadmap-tbody"></tbody>
+            </table>
+            <div class="admin-empty" id="admin-empty" hidden>No roadmaps match this filter.</div>
+          </div>
+          <p class="admin-count" id="admin-count"></p>
+        </div>
+
+        <aside class="admin-filter" aria-label="Filter by status">
+          <h2>Filter</h2>
+          <h3>By status</h3>
+          <ul id="status-filter-list">
+            <li><button type="button" data-status="pending" class="selected">Pending review</button></li>
+            <li><button type="button" data-status="approved">Approved</button></li>
+            <li><button type="button" data-status="rejected">Rejected</button></li>
+            <li><button type="button" data-status="all">All</button></li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Detail / Edit View -->
+    <section id="detail-view" hidden>
+      <div class="detail-head">
+        <h1 class="admin-title" id="detail-heading">Edit roadmap</h1>
+        <button type="button" class="button button--ghost" id="btn-back-list">← Back to list</button>
+      </div>
+
+      <form id="edit-form">
+        <fieldset class="module">
+          <h2>Review</h2>
+          <div class="form-row">
+            <label for="f-status">Status</label>
+            <select id="f-status" name="status">
+              <option value="pending">Pending review</option>
+              <option value="approved">Approved (public)</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="f-notes">Admin notes</label>
+            <div>
+              <textarea id="f-notes" name="admin_notes" rows="3"></textarea>
+              <p class="help">Private. Why was it rejected / what to fix?</p>
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Map preview</label>
+            <div>
+              <a id="f-preview-link" href="#" target="_blank" rel="noopener">Open in the map viewer</a>
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Outline</label>
+            <div id="f-outline" class="outline-box"></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="module">
+          <h2>Roadmap</h2>
+          <div class="form-row">
+            <label for="f-title">Title</label>
+            <input type="text" id="f-title" name="title" maxlength="200" required>
+          </div>
+          <div class="form-row">
+            <label for="f-slug">Slug</label>
+            <div>
+              <input type="text" id="f-slug" name="slug" maxlength="80">
+              <p class="help">Leave blank to auto-generate from the title.</p>
+            </div>
+          </div>
+          <div class="form-row">
+            <label for="f-desc">Description</label>
+            <textarea id="f-desc" name="description" rows="4" maxlength="2000" required></textarea>
+          </div>
+        </fieldset>
+
+        <fieldset class="module">
+          <h2>Submitted by</h2>
+          <div class="form-row">
+            <label for="f-sub-name">Name</label>
+            <input type="text" id="f-sub-name" name="submitter_name" maxlength="100">
+          </div>
+          <div class="form-row">
+            <label for="f-sub-email">Email</label>
+            <input type="email" id="f-sub-email" name="submitter_email" maxlength="254">
+          </div>
+          <div class="form-row">
+            <label>Dates</label>
+            <div class="muted" id="f-dates"></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="module">
+          <h2>Checkpoints &amp; resources</h2>
+          <div id="edit-checkpoints" class="edit-checkpoints"></div>
+          <div class="form-row">
+            <span></span>
+            <div>
+              <button type="button" class="button button--ghost" id="btn-add-cp">+ Add checkpoint</button>
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="submit-row">
+          <button type="submit" class="button" id="btn-save">Save changes</button>
+          <button type="button" class="button button--danger" id="btn-delete">Delete roadmap</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script src="/js/config.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

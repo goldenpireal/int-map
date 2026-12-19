@@ -1,0 +1,15 @@
+# Supabase CLI temp files
+supabase/.temp/
+.branches/
+
+# Secrets & local env
+.env
+.env.*
+!.env.example
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+*.log
+node_modules/
